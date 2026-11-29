@@ -87,9 +87,9 @@ entropy linear programs, yet on cyclic joins such as graph patterns their
 bounds remain orders of magnitude above the true size. We ask whether the
 remaining gap is better closed by a stronger program or by richer
 statistics, and find it in the statistics. On single-relation statistics
-little is left: on a fixed join decomposition our fractional block-cover LP
-is provably optimal among weightings valid on every self-join-free
-database, and LpBound's flow LP already reaches the polymatroid optimum.
+little is left: LpBound's flow LP already reaches the polymatroid optimum,
+and our fractional block-cover LP, provably optimal among weightings of a
+fixed join decomposition's statistics, stays above it.
 Block statistics, $\ell_p$-norms of the degree sequences of two-relation
 joins conditioned on their interfaces, enter LpBound's program unchanged.
 With eleven norms on both sides they tighten LpBound by a median
@@ -98,14 +98,17 @@ $236$--$10{,}200\times$ on $120$ rule-selected Hetionet cycles
 snapshot, $15\times$ on G-CARE's AIDS ($241$ queries) and $12\times$ on
 YAGO ($143$ with agreeing counts), and are a median $3.0\times$ below
 CorrBound's published estimates on its $400$ subgraph-matching queries.
-The gains hold on $16$ independent data slices, and no bound falls below
-our exact counts. All statistics but one avoid computing the join: with one
-sparse product per block the full catalog costs about $8\times$ LpBound's
-collection, against $25$--$54\times$ with materialized joins. We prove
-validity with an $\ell_p$ Composition Inequality and give a polynomial-time
-flow-LP candidate, certified per query. Limits: binary graph patterns
-without general predicates, guaranteed polymatroid bounds up to
-$|V|{=}12$, and no end-to-end benefit over DuckDB's optimizer on IMDb.
+The gains hold on $16$ data slices (row resamples and other film sets), and
+no bound falls below our exact counts, though the tightest stay a median
+$2.2$--$2{,}800\times$ above them. All statistics but one avoid computing
+the join: with one sparse product per block the full catalog costs about
+$8\times$ LpBound's collection, against $25$--$54\times$ with materialized
+joins. These bounds solve LpBound's $2^{|V|}$ program and are guaranteed up
+to $|V|{=}12$; beyond it the guarantee is our cover LP, proved valid by an
+$\ell_p$ Composition Inequality. A polynomial flow LP over block statistics
+matches the optimum on $633$ of $862$ queries but is not proved valid.
+Limits: binary graph patterns without general predicates, and no
+end-to-end benefit over DuckDB's optimizer on IMDb.
 \end{abstract}
 
 \maketitle
@@ -156,14 +159,12 @@ We separate what a better \emph{program} and what richer
 \emph{statistics} contribute to cyclic join bounds, and find the
 headroom on the statistics side. The instrument is LpH-CEG, a
 \emph{fractional block cover LP} over $\ell_p$-norm degree sequences of
-multi-way blocks: on cyclic queries an attribute is covered by several
-steps, and the slack admits fractional weights $w_j<1$ that, with
-intermediate norms ($\ell_2$), tighten the max-degree bound ($w{=}1$,
-$p{=}\infty$). On single-relation statistics it cannot beat the entropic
-optimum (Figure~\ref{fig:positioning}); what it exposes is that
-\emph{block statistics} move the bound far below that optimum, and that
-on them a stronger program pays off again. The estimator this leads to
-is block statistics with polymatroid inference.
+multi-way blocks, where the redundant coverage of cyclic queries admits
+fractional weights. On single-relation statistics it cannot beat the
+entropic optimum (Figure~\ref{fig:positioning}); \emph{block statistics}
+move the bound far below it, and on them a stronger program pays off
+again. The resulting estimator is block statistics under polymatroid
+inference (Definition~\ref{def:block-poly}).
 
 \begin{figure}[t]
 \centering
@@ -171,7 +172,7 @@ is block statistics with polymatroid inference.
 \Description{Log-log scatter of bound relative to the entropic optimum against runtime for synthetic cycle queries: single-relation programs sit at or above 1, block-statistics programs fall up to three orders of magnitude below.}
 \caption{Bound tightness and recorded runtimes (synthetic
 cycle-$k$ queries; $y$ relative to the entropic optimum on single-relation
-statistics). Timings have different scopes: $bs{=}1$ cover and Shannon-cone runs include collection; flow and $bs{=}2$ cover runs exclude it. The chain max-degree baseline is $2.3$--$971\times$ looser than the cover LP ($k{\le}10$; not plotted: its time was not recorded); the cover LP is within $1.43\times$, and the optimum is reached by LpBound's flow LP in $3$--$18$\,ms. Below $y{=}1$, the
+statistics). Timings have different scopes: $bs{=}1$ cover and Shannon-cone runs include collection; flow and $bs{=}2$ cover runs exclude it. The chain max-degree baseline is $2.3$--$971\times$ looser than the cover LP ($k{\le}10$; not plotted: its time was not recorded), AGM $1.17$--$2.59\times$ (Table~\ref{tab:synthetic}); the cover LP is within $1.43\times$, and the optimum is reached by LpBound's flow LP in $3$--$18$\,ms. Below $y{=}1$, the
 statistics axis: the same programs on $bs{=}2$ block statistics (three
 norms), the flow LP $2$--$800\times$ below.}
 \label{fig:positioning}
@@ -209,10 +210,11 @@ An $\ell_p$ Composition Inequality makes the cover bound valid for every
 hyperpath, block size and $p$; on a fixed hyperpath the cover LP is optimal
 among weightings valid on every self-join-free database
 (Proposition~\ref{prop:necessity}), yet sits $2.7$--$6.8\times$ above the
-entropic optimum, which LpBound's flow LP reaches in polynomial time. Our
-$\ell_p$ flow LP is a polynomial-time candidate for the polymatroid
-optimum over block statistics (equal on $633$ of $862$ queries), checked
-per query.
+entropic optimum, which LpBound's flow LP reaches in polynomial time. Over
+block statistics the polymatroid program is exponential; our $\ell_p$ flow
+LP is a polynomial candidate for it (equal on $633$ of $862$ queries) but
+is not proved valid, so beyond $|V|{=}12$ the guarantee returned is the
+cover LP's.
 
 \item \textbf{Limits (Sections~\ref{sec:experiments},~\ref{sec:wcoj}).}
 Bound-guided join orders trim the catastrophic tail on small synthetic
@@ -247,8 +249,10 @@ The MOLP bound~\cite{joglekar2016molp} equals the minimum-weight path in the ful
 
 \subsection{Block Extensions and Hyperpaths}\label{sec:blocks}
 
-A \emph{block} $\block \subseteq \mathcal{E}$ is a connected subset
-of relations.
+Block extensions generalize CEG$_M$'s extension steps~\cite{chen2022ceg},
+which add one relation at a time, to steps that add a group of relations;
+we define them here. A \emph{block} $\block \subseteq \mathcal{E}$ is a
+connected subset of relations.
 The \emph{block extension factor} is
 $\muFactor{\block}{\interface} = \max_{a_\interface}
 |\ext{\block}{a_\interface}|$,
@@ -275,8 +279,6 @@ The core inequality is: for any $p \ge 1$,
 \tfrac{1}{p}\, h(X) + h(Y \mid X) \le \log \lpnorm{\mathbf{d}}{p}
 \]
 for the degree sequence $\mathbf{d}$ of $Y$ given $X$ in $\rel$.
-Optimizing over all valid inequalities via an LP yields bounds
-orders of magnitude tighter than a product of maximum degrees.
 
 %% ===================================================================
 \section{LpH-CEG Framework}
@@ -327,6 +329,25 @@ attribute $a \in V$,
 \;\ge\; 1
 \end{equation}
 
+\begin{definition}[Block-statistics polymatroid bound]
+\label{def:block-poly}
+For block size limit $b$, the catalog $\mathcal{C}_b$ holds, for every
+connected block $\block$ with $|\block|\le b$, every interface
+$\interface\subseteq A=\attr{\block}$ and every $p\in\mathcal{P}$, the
+constraint $\frac1p h(\interface)+h(A\setminus\interface\mid\interface)\le
+\log_2\muLp{p}{\block}{\interface}$. The bound is $2^{h^*}$ with
+$h^*=\max h(V)$ over all polymatroids on $V$ satisfying $\mathcal{C}_b$;
+the program has $2^{|V|}$ variables, and at $b{=}1$ it is LpBound's
+entropic bound.
+\end{definition}
+
+\noindent It is valid: the entropy of the uniform distribution on
+$\query(D)$ is a polymatroid with $h(V)=\log_2|\query|$, and it satisfies
+each constraint because $\pi_A\query\subseteq\bowtie_{\rel\in\block}\rel$
+and the $\ell_p$ inequality of~\cite{abokhamis2024lpnorm} holds on that
+join. On G-CARE and CorrBound's workload, relations are first filtered by
+the query's vertex labels, so the catalog is built per query.
+
 \subsection{Why Cyclic Queries Benefit}\label{sec:whycyclic}
 
 \paragraph{Where the slack comes from}
@@ -356,8 +377,8 @@ Algorithm~\ref{alg:lph-ceg} summarizes the LpH-CEG estimation pipeline.
   \STATE Collect $\mathbf{d}_{F,I}$ \COMMENT{binary pairs: no join tuples}
   \STATE Compute $\muLp{p}{F}{I}$ for each $p \in \mathcal{P}$
 \ENDFOR
-\IF{$|V| \le 12$ and the polymatroid LP solves successfully}
-  \STATE \textbf{return} $2^{h^*}$, $h^* = \max h(V)$ over the Shannon cone under all $\ell_p$ block constraints
+\IF{$b\ge2$, $|V| \le 12$ and the polymatroid LP solves successfully}
+  \STATE \textbf{return} $2^{h^*}$ of Definition~\ref{def:block-poly}
 \ENDIF
 \STATE Build block-extension DAG with $\ell_\infty$ weights
 \STATE Find candidate hyperpaths $P_1, \ldots, P_K$ (shortest, then a bounded search) \COMMENT{$K{=}1$: default}
@@ -369,14 +390,16 @@ Algorithm~\ref{alg:lph-ceg} summarizes the LpH-CEG estimation pipeline.
 \end{algorithmic}
 \end{algorithm}
 
-The cover LP has $O(m|\mathcal{P}|)$ variables and $|V|$ constraints ($m\le|\mathcal{E}|$; three norms by default), solved by HiGHS~\cite{huangfu2018highs} in about $1$--$2$\,ms. Headline comparisons use eleven norms; CorrBound's workload uses $31$. The polymatroid branch returns the estimator of Section~\ref{sec:stats-vs-inference}. The API \texttt{guaranteed\_block\_bound} takes precomputed constraints and a cover fallback; \texttt{estimate\_lph\_ceg} supplies the cover branch. Beyond $|V|{=}12$, or on solver failure, the latter provides the guarantee. Flow is an optional diagnostic, never the returned bound.
+The cover LP has $O(m|\mathcal{P}|)$ variables and $|V|$ constraints ($m\le|\mathcal{E}|$; three norms by default), solved by HiGHS~\cite{huangfu2018highs} in about $1$--$2$\,ms. Headline comparisons use eleven norms; CorrBound's workload uses $31$. In the tables, ``cover'' and ``LpH-CEG'' are lines 9--15 alone and ``polymatroid'' is lines 6--7; ``entropic'' is Definition~\ref{def:block-poly} at $b{=}1$. The API \texttt{guaranteed\_block\_bound} takes precomputed constraints and a cover fallback; \texttt{estimate\_lph\_ceg} supplies the cover branch. Beyond $|V|{=}12$, or on solver failure, the latter provides the guarantee. Flow is an optional diagnostic, never the returned bound.
 
 %% ===================================================================
 \section{Theoretical Results}
 \label{sec:theory}
-Proofs not given in full here are in the extended version shipped with
-the artifact (code, data pipeline, results:
-\url{https://github.com/suanlab/LpH-CEG}).
+Theorem~\ref{thm:composition} and Proposition~\ref{prop:necessity} are
+proved here in full; the full proof of Theorem~\ref{thm:cyclic} and the
+other deferred derivations are in the extended version shipped with the
+artifact (code, data pipeline, results: tag \texttt{pvldb2027-submission}
+of \url{https://github.com/suanlab/LpH-CEG}).
 
 \begin{theorem}[$\ell_p$ Composition Inequality]
 \label{thm:composition}
@@ -417,7 +440,10 @@ $\sum_jg_j=h(V)$.
 
 Only monotonicity and submodularity are used, so the argument holds over
 the whole polymatroid cone: the inequality is a Shannon-flow inequality~\cite{abokhamis2017panda}, here proved constructively for this
-family. The redundant coverage that lets per-step
+family. Beyond the $\ell_p$ inequality of~\cite{abokhamis2024lpnorm},
+which Definition~\ref{def:block-poly} uses directly, it certifies weights
+found by an LP of $O(m|\mathcal{P}|)$ variables, so it supplies the
+guarantee where the $2^{|V|}$ program is too large. The redundant coverage that lets per-step
 weights fall below $1$ (the source of every cyclic improvement, and the
 reason the elementary per-step argument ($w_j\ge1$) does not apply) enters
 exactly as the fractional cover in~(ii). The theorem assumes exact
@@ -441,8 +467,8 @@ LpH-CEG subsumes:
   $w_j = 1$ recovers the product of block extension factors of Section~\ref{sec:blocks}.
 \item Binary $\ell_p$-cover bounds: setting $|\block_j| = 1$ gives
   LP~\eqref{eq:lp}--\eqref{eq:cover} at $bs{=}1$---a polynomial-size
-  relaxation of LpBound's~\cite{zhang2025lpbound} entropic LP
-  (Section~\ref{sec:vs-lpbound}), not necessarily its entropic optimum.
+  program over LpBound's~\cite{zhang2025lpbound} statistics whose
+  optimum is never below its entropic one (Section~\ref{sec:vs-lpbound}).
 \item AGM bound~\cite{atserias2008agm}: with $|\block_j|{=}1$ and $p{=}1$ on every step,
   each attribute's coverage is $1$ per covering step, so~\eqref{eq:cover}
   becomes the fractional edge-cover constraint and the objective becomes
@@ -497,7 +523,7 @@ $N^{c_a}$, with $c_a$ the left side of~\eqref{eq:cover}, and
 $N^{c_a}\ge N$ forces $c_a\ge1$.
 \end{proof}
 
-\noindent (In entropy terms, $D_N$ is the modular polymatroid $h(S)=[a\in S]\log_2N$. With self-joins the copies' identity admits other valid weights, e.g.\ $|R|^3$ for a triangle on one relation $R$, which leaves an attribute uncovered.) A cutting-plane search with the polymatroid LP
+\noindent (In entropy terms, $D_N$ is the modular polymatroid $h(S)=[a\in S]\log_2N$. With self-joins the copies' identity admits other valid weights: on a triangle over one relation $R$, $\ell_1$ weight $3$ on the first step and $0$ elsewhere gives $|R|^3$, valid because every atom is $R$, yet the third attribute is uncovered. Theorem~\ref{thm:composition} needs no such assumption; the optimality does, so it does not extend to G-CARE's self-join patterns.) The class is the hyperpath's \emph{own} statistics: on a star $R(a,b)\bowtie S(a,c)$ whose relations each hold one degree-$n$ hub and $n^2$ degree-$1$ values, the first step has an empty interface and pays $|R|$, so the cover LP returns the max-degree bound, $(n{+}1)/2$ times the entropic one, which is exact ($1{,}100$ against $200$ at $n{=}10$). A cutting-plane search with the polymatroid LP
 confirms this optimality on triangle, cycle-$4$/$5$/$6$ and $K_4$ (cycle-4: $15.335$
 in $\log_2$, against $14.858$ for the polymatroid optimum). The residual
 gap comes from \emph{statistics} the hyperpath leaves unused, which the
@@ -604,11 +630,6 @@ $N_1^{p/(p+1)} N_k^{1/(p+1)}$ against $N_1$ in $B_{\max}$. The LP optimum
 is at most every such point, and may mix $p$ further.
 \end{proof}
 
-\paragraph{Observation} On power-law cycles with
-fixed parameters the middle factors exceed $1$, so the bound predicts a
-ratio geometric in $k$; the measured one grows accordingly (10-seed means against the chain): $8.4\times$ ($k{=}4$), $69\times$
-($k{=}6$), $614\times$ ($k{=}8$). Full MOLP grows far more slowly ($1.4$--$5.1\times$ above the cover LP, about $1.35\times$ per two added vertices within each parity).
-
 \subsection{Tightness}
 
 Theorem~\ref{thm:composition} establishes that LpH-CEG bounds are
@@ -636,9 +657,10 @@ LP that replaces those fixed scalars, the separation of the statistics and
 inference axes (Section~\ref{sec:stats-vs-inference}), the flow-LP
 inference over block statistics (Section~\ref{sec:scalability});
 none exists in the max-degree bound. Theorem~\ref{thm:cyclic}
-additionally supplies a structural test that neither it nor LpBound provides,
-lower-bounding the magnitude by a product of $k-2$ per-edge factors
-$M_j / \mu_p(\rel_j)^{p/(p+1)}$ at a common $p$.
+additionally gives a per-edge test for when the cover LP beats the
+max-degree bound, lower-bounding the magnitude by a product of $k-2$
+per-edge factors $M_j / \mu_p(\rel_j)^{p/(p+1)}$ at a common $p$; it says
+nothing about LpBound, which the cover LP never beats at $bs{=}1$.
 
 %% ===================================================================
 %% ===================================================================
@@ -646,7 +668,7 @@ $M_j / \mu_p(\rel_j)^{p/(p+1)}$ at a common $p$.
 \label{sec:experiments}
 
 \subsection{Setup}
-All experiments run on one server (Intel Xeon Gold 5218R, $20$ cores, $251$\,GiB RAM; SciPy~1.15 with HiGHS, DuckDB~1.5.4); worker counts are stated where runs were concurrent. Bounds are floating-point LP optima, not exact-arithmetic certificates.
+All experiments run on one server (Intel Xeon Gold 5218R, $20$ cores, $251$\,GiB RAM; SciPy~1.15 with HiGHS, DuckDB~1.5.4); worker counts are stated where runs were concurrent. Bounds are floating-point primal LP optima, neither dual-certified nor exact-arithmetic certificates.
 
 \paragraph{Datasets}
 We evaluate on six real-world datasets:
@@ -690,11 +712,7 @@ entropic program with cross-relation statistics, is compared on its own workload
 
 \paragraph{Unified bound comparison}
 On one synthetic suite (table in the extended version) the four guaranteed-bound methods order as predicted: CEG$_M$ (chain), AGM $\ge$ Cover-LP $\ge$ Entropic
-(Theorem~\ref{thm:subsumption}), with AGM and CEG$_M$ incomparable. Our cover-LP is
-$2.3$--$35.7\times$ tighter than CEG$_M$ on synthetic cycles, is also
-consistently tighter than AGM (e.g.\ $2.0\times$ on cycle-6), and stays
-within $1.25$--$1.36\times$ of the entropic (polymatroid) optimum on the
-same single-relation $\ell_p$ statistics on these cycle-$3$--$6$ instances (one instance per cycle).
+(Theorem~\ref{thm:subsumption}), with AGM and CEG$_M$ incomparable.
 
 
 
@@ -702,32 +720,35 @@ same single-relation $\ell_p$ statistics on these cycle-$3$--$6$ instances (one 
 
 \begin{table}[t]
 \centering
-\caption{LpH-CEG vs.\ the chain max-degree baseline on synthetic cycle queries ($bs{=}1$,
+\caption{LpH-CEG vs.\ the chain max-degree baseline, AGM and full MOLP on synthetic cycle queries ($bs{=}1$,
 $200$V/$800$E, mean $\pm$ std over 10 seeds).
-The ratio is a \emph{bound-tightening} measure (chain/LpH-CEG);
+The ratios are \emph{bound-tightening} measures (baseline/LpH-CEG): the
+chain, AGM (ratio of seed means) and full MOLP (mean ratio);
 LpH-CEG's $q$-error (accuracy vs.\ the true count) is shown only where we
 materialized the exact count, and is ``---'' for $k \ge 6$.}
 \label{tab:synthetic}
-\begin{tabular}{@{}lrrrl@{}}
+\small\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lrrrrrl@{}}
 \toprule
-Query & Chain & LpH-CEG & Ratio & $q$-error \\
+Query & Chain & LpH-CEG & Chain/ & AGM/ & MOLP/ & $q$-error \\
 \midrule
-Cycle-3 &  53K$\pm$2K  &  19K$\pm$0.3K & $2.75{\pm}0.13\times$ & 10.8$\pm$0.3$\times$ \\
-Cycle-4 & 3.8M$\pm$253K & 448K$\pm$44K & $8.43{\pm}0.78\times$ & 18.3$\pm$2.0$\times$ \\
-Cycle-5 & 270M$\pm$18M  & 11.3M$\pm$308K & $23.8{\pm}1.3\times$ & 39.0$\pm$1.3$\times$ \\
-Cycle-6 & 18.8B$\pm$2.3B & 272M$\pm$16M & $68.9{\pm}6.4\times$ & --- \\
-Cycle-7 & 1.4T$\pm$167B & 6.5B$\pm$329M & $211{\pm}20\times$ & --- \\
-Cycle-8 & 97T$\pm$14T  & 158B$\pm$10B & $\mathbf{614{\pm}71\times}$ & --- \\
+Cycle-3 &  53K$\pm$2K  &  19K$\pm$0.3K & $2.75{\pm}0.13$ & $1.17$ & $2.75$ & 10.8$\pm$0.3 \\
+Cycle-4 & 3.8M$\pm$253K & 448K$\pm$44K & $8.43{\pm}0.78$ & $1.43$ & $1.44$ & 18.3$\pm$2.0 \\
+Cycle-5 & 270M$\pm$18M  & 11.3M$\pm$308K & $23.8{\pm}1.3$ & $1.60$ & $3.73$ & 39.0$\pm$1.3 \\
+Cycle-6 & 18.8B$\pm$2.3B & 272M$\pm$16M & $68.9{\pm}6.4$ & $1.88$ & $1.89$ & --- \\
+Cycle-7 & 1.4T$\pm$167B & 6.5B$\pm$329M & $211{\pm}20$ & $2.22$ & $5.09$ & --- \\
+Cycle-8 & 97T$\pm$14T  & 158B$\pm$10B & $\mathbf{614{\pm}71}$ & $2.59$ & $2.60$ & --- \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 Table~\ref{tab:synthetic} shows the $bs{=}1$ cover LP against the chain: LpH-CEG achieves
 $2.8\times$ to $614\times$ tighter bounds than the chain on cyclic
-queries, but only $1.4$--$5.1\times$ ($2.6\times$ at cycle-$8$) against full MOLP on the same instances, so most of the chain's looseness is its restriction rather than max-degree statistics (extended version); with tight standard deviations (relative std $< 12\%$)
-confirming stability across random graph instances.
-The improvement \emph{scales with cycle size}: from $8.4\times$
-on cycle-4 to $69\times$ on cycle-6 to $614\times$ on cycle-8.
+queries, but only $1.4$--$5.1\times$ ($2.6\times$ at cycle-$8$) against full MOLP and $1.17$--$2.59\times$ against AGM, the strongest of the three here, so most of the chain's looseness is its restriction rather than max-degree statistics (extended version); relative standard deviations stay below $12\%$.
+Over the chain and over AGM the improvement \emph{grows with cycle size}:
+from $8.4\times$ on cycle-4 to $69\times$ on cycle-6 to $614\times$ on
+cycle-8 over the chain, from $1.43\times$ to $2.59\times$ over AGM (over
+full MOLP it alternates with parity).
 It also \emph{scales with data size}: cycle-4 improves from $5.9\times$
 (100V) to $34\times$ (2KV), with the dependence on skew characterized in the extended version.
 
@@ -768,7 +789,7 @@ $1.5$--$2.7\times$ for the cover LP and $1.8$--$5.9\times$ for the
 optimum; at fixed statistics, the inference axis (cover $\to$ optimum)
 improves it by $1.2$--$1.5\times$ on single-relation statistics and
 $1.6$--$3.8\times$ on block ones, over all 12 pairs (three norms give the
-same picture: $1.5$--$2.3$, $1.7$--$5.5$, $1.15$--$1.5$, $1.5$--$3.8$). The axes interact:
+same picture, e.g.\ $1.7$--$5.5\times$ for the optimum's statistics axis). The axes interact:
 richer statistics give the program more to exploit. The statistics axis
 has room because a block statistic $\mu_p(\block \mid \interface)$ with
 $|\block| \ge 2$ describes a multi-relation join, which no
@@ -813,7 +834,7 @@ cycle-$5$ was not run at $bs{=}2$. All $109$ bounds were checked against
 exact counts with no violation, but the counts are only $0$--$334$
 (median $30$) and $bs{=}2$ is still a median $85\times$ above them: the
 ordering moved, not the distance to the truth---Table~\ref{tab:long-suite}
-is the uncapped test. This does \emph{not} make the cover LP a better program (at equal statistics the optimum wins on $12/12$ pairs, as it must): the choice of statistics comes first, and the strongest cell is the optimum on block statistics, i.e.\ LpBound on materialized pair-join views, with a polynomial-time candidate in Section~\ref{sec:scalability}.
+is the uncapped test. This does \emph{not} make the cover LP a better program (at equal statistics the optimum wins on $12/12$ pairs, as it must): the choice of statistics comes first, and the strongest cell is the optimum on block statistics, i.e.\ LpBound on materialized pair-join views, with an unproven polynomial candidate in Section~\ref{sec:scalability}.
 
 \begin{table*}[t]
 \centering
@@ -873,10 +894,7 @@ resamples: sensitivity to the query sample, not variability over databases) keep
 Table~\ref{tab:gcare} on one side of $1$, except the cover LP on block
 statistics on AIDS ($[0.42, 1.00]$); for the polymatroid program on block statistics that side is automatic (its constraints contain LpBound's), and the intervals of its gains are in the extended version. None of the $864$ bounds with an exact count
 fails ($216$ checked queries over both suites ${\times}$ four bounds), nor
-the $345$ three-norm ones ($115$ Hetionet queries ${\times}$ three). With
-three norms the entropic baseline is a median $1.9$--$3.2\times$ looser
-and the margins correspondingly larger ($80$/$630$/$2{,}500\times$, lower
-block). Two more comparisons (three norms, not tabulated) locate \emph{which} statistic
+the $345$ three-norm ones ($115$ Hetionet queries ${\times}$ three). Two more comparisons (three norms, not tabulated) locate \emph{which} statistic
 carries the gain. Keeping only the \emph{sizes} of the same
 pair joins, $|R\bowtie S| = \sum_b \deg_R(b)\deg_S(b)$---the
 two-relation statistic CorrBound~\cite{mayer2026corrbound} adds to the
@@ -912,12 +930,10 @@ $9.7$/$30$/$87\times$ under the polymatroid program, on $120/120$. On
 these statistics it beats the cover LP by $7.6$--$11.6\times$, against
 $5.1$--$6.8\times$ at $bs{=}1$: richer statistics reopen the program here
 too. Under it the bound moves from $23$--$1{,}300\times$ the
-truth to $2.2$--$15\times$ ($101$ checked queries, exact counts
+truth to $2.2$--$15\times$ ($101$ checked queries; which exact counts finish in $60$\,s varies by run, and a rerun of the same slice finished $105$; exact counts
 $3{\cdot}10^{5}$--$9{\cdot}10^{7}$ at the median; $19$ of the $80$ at
 $|V|{=}8$--$10$ timed out; these are the largest, so the ratios to the
-truth describe the smaller queries). With three norms the entropic baseline is
-$3.5$--$6.7\times$ looser and the cover-LP margin reads
-$4.0$/$13$/$43\times$. Pair-join sizes barely help (three norms: median
+truth describe the smaller queries). Pair-join sizes barely help (three norms: median
 $1.00\times$; they help at all on $24/120$, by at most $1.35\times$): half
 the pairs share an entity and so join one relation with itself, with
 size $\sum_x \deg(x)^2$, that relation's $\ell_2^2$, which LpBound already
@@ -954,7 +970,7 @@ reproduces the artifact's on $400/400$ queries, and its own LP code reproduces t
 polymatroid program sit a median $1.99\times$ above the exact count,
 against $6.1\times$ for CorrBound-e and $64.6\times$ for LpBound, and are
 tighter than CorrBound-e on $382/400$ (median $3.0\times$, at most
-$1.51\times$ looser); no bound falls below a recount (the shipped truths are a median $0.6\%$ lower); ours cost a median $25$\,s per query, CorrBound's statistics are per dataset. For $p{>}1$ that code's inequalities are stronger than its Lemma~3.1; with the Lemma's, CorrBound-e is a median $2.4\times$ looser, and its statistics added to ours tighten $28/400$ queries by at most $3.1\%$ (extended version).
+$1.51\times$ looser); no bound falls below a recount (the shipped truths are a median $0.6\%$ lower); ours cost a median $25$\,s per query, CorrBound's statistics are per dataset. For $p{>}1$ that code's inequalities are not implied by its Lemma~3.1 and fail on a complete bipartite relation ($8\log_2 m$ against $6\log_2 m$ at $p{=}q{=}2$), so its published estimates are not guaranteed bounds; with the Lemma's, CorrBound-e is a median $2.4\times$ looser and block statistics are $7.3\times$ tighter, and its statistics added to ours tighten $28/400$ queries by at most $3.1\%$ (extended version).
 
 \begin{table}[t]
 \centering
@@ -1048,22 +1064,17 @@ at least $2.5\times$ on the statistics (cycle-$4$ medians).
 \label{sec:realdata}
 
 At $bs{=}1$ on real data the LP fires only where cyclic structure meets
-cross-relation degree asymmetry (Section~\ref{sec:noimprove}). The
-heterogeneous Hetionet cycle-4, four relation types with asymmetric
-degrees, improves $7.59\times$ ($53$M${\to}7.0$M, relations capped at
-$30$K edges); the C-D-G and D-G-A Hetionet triangles and the replicated Epinions
-cycles on $2$--$5$K-edge file-order prefixes yield exactly $1.00\times$ (at $20$K
-edges, in the registered suite below, the Epinions cycle-4 improves $2.06\times$).
-Over six closed metapaths of length $3$--$5$
-built from Hetionet's thirteen edge types, LpH-CEG fires
-\emph{selectively}: it tightens C-G-G
-($1.95\times$), C-D-G-G and C-D-A-G-G ($7.59\times$)---exactly those
-whose hyperpath places the skewed gene--gene relation in a \emph{middle}
-position---and returns $1.00\times$ on the rest. The effect is
-\emph{structural}: D-G-G-A holds the same high-skew relation as C-D-G-G
-yet yields $1.00\times$, in our reading because it sits on the closing edge, where Theorem~\ref{thm:cyclic} has no middle factor.
-
-\emph{Beyond cycles.} On a diamond (also run as a chordal 4-cycle, the same shape) and a $4$-clique over the same edges, LpH-CEG improves $1.9$--$4.2\times$ over the chain max-degree baseline (largest on the $4$-clique), so the effect is not confined to cycles.
+cross-relation degree asymmetry (Section~\ref{sec:noimprove}). Over six
+hand-picked closed Hetionet metapaths of length $3$--$5$ (relations
+capped at $30$K edges) it tightens C-G-G ($1.95\times$), C-D-G-G and
+C-D-A-G-G ($7.59\times$, $53$M${\to}7.0$M), exactly those whose hyperpath
+places the skewed gene--gene relation in a \emph{middle} position, and
+returns $1.00\times$ on the rest, including D-G-G-A, whose skewed relation
+sits on the closing edge, where Theorem~\ref{thm:cyclic} has no middle
+factor. Replicated Epinions cycles on $2$--$5$K-edge prefixes yield
+$1.00\times$ (at $20$K edges, cycle-4 improves $2.06\times$). On a diamond
+and a $4$-clique over the same edges the gain over the chain is
+$1.9$--$4.2\times$, so it is not confined to cycles.
 
 \emph{A pre-registered suite.}\label{sec:suite} A handful of hand-chosen queries cannot
 support a distributional claim, so we fixed a suite \emph{before}
@@ -1085,7 +1096,9 @@ lengths $6$, $8$ and $10$, where the $777$/$4{,}380$/$12{,}960$ admissible
 cycles are too many to solve entropically, so the first $40$ per length in
 SHA-256 order of the canonical relation sequence are admitted (an order
 blind to data and bounds), giving the $120$ Hetionet queries of
-Table~\ref{tab:long-suite}. A third registry, fixed after a disclosed
+Table~\ref{tab:long-suite}; unlike the first, this registry and the IMDb
+one were committed together with their first results, so for them the
+data-blind rule, not the commit order, is the safeguard. A third registry, fixed after a disclosed
 pilot, uses IMDb from the Join Order Benchmark~\cite{leis2015goodare}:
 the $200$ most-voted feature films ($197$--$37$K rows per relation), with
 one relation for each of nine of the twelve cast roles (costume and
@@ -1113,7 +1126,7 @@ On power-law cycles ($100$V/$400$E, median of 7 runs) the
 LP adds under $4.7$\,ms to the max-degree bound ($1.17$--$1.34\times$
 overhead, $8$--$24$\,ms in total for $k{=}3$--$10$) while the
 improvement over the chain grows exponentially with $k$, reaching $971\times$ at
-cycle-10 (full MOLP, run only on Table~\ref{tab:synthetic}'s cycle-$3$--$8$ instances, is $1.4$--$5.1\times$ above the cover LP).
+cycle-10; against the strongest baseline the gain is far smaller (on Table~\ref{tab:synthetic}'s cycle-$3$--$8$ instances full MOLP is $1.4$--$5.1\times$ and AGM $1.17$--$2.59\times$ above the cover LP).
 
 \paragraph{Polynomial inference on block statistics}
 The Shannon-cone formulation of the entropic bound has $2^{|V|}$
@@ -1145,7 +1158,7 @@ every order's flow bound is valid by their Theorem~1.5(a); for $\ell_p$
 we have no proof and certify each bound instead (numerically, to the solver's tolerance, not in exact arithmetic). The $2^{|V|}$
 polymatroid bound over the \emph{unrelaxed} constraints is valid for
 every $p$ (each $\ell_p$ constraint holds on the join's entropy, as in
-Theorem~\ref{thm:composition}), so a flow bound at or above it is valid; a flow bound counts as a guarantee only with this certificate. The released \texttt{guaranteed\_block\_bound} therefore returns the polymatroid optimum up to $|V|{=}12$ and the cover LP on the same statistics beyond (Theorem~\ref{thm:composition}; the sweep's $k{=}16$), keeping the flow value only as a candidate.
+Theorem~\ref{thm:composition}), so a flow bound at or above it is valid; a flow bound counts as a guarantee only with this certificate. The released \texttt{guaranteed\_block\_bound} therefore returns the polymatroid optimum up to $|V|{=}12$ and the cover LP on the same statistics beyond (Theorem~\ref{thm:composition}; the sweep's $k{=}16$), keeping the flow value only as a candidate. On the sweep that fallback is $136\times$ ($k{=}14$) and $288\times$ ($k{=}16$) above the candidate, so beyond $|V|{=}12$ the candidate's speed is not that of a guaranteed estimator.
 Every real-data flow bound passes (eleven norms: $109/109$ short,
 $240/240$ long-suite, $433/433$ G-CARE and $80/80$ resampled slice
 queries, equal on $633$, to $10^{-6}$), as do the synthetic sweep's at
@@ -1199,18 +1212,12 @@ polymatroid bound at every even $k \le 14$.}
 \end{figure}
 
 \paragraph{Choice of $p$-values}
-On the synthetic cycle-6 ($100$V/$400$E), $\mathcal{P} = \{1,\infty\}$ (2 values) already
-achieves $17.6\times$ improvement; adding $\ell_2$ ($\mathcal{P} =
-\{1,2,\infty\}$) reaches $35.7\times$; further values ($\ell_3$,
-$\ell_5$) yield no additional gain.
-We recommend $\mathcal{P} = \{1, 2, \infty\}$ as the default (cardinality
-$\ell_1$, second-moment information $\ell_2$, worst case $\ell_\infty$); repeating the
-sweep on four families (cycle-4/6, $K_4$, chordal-5; extended version) confirms this is not
-cycle-specific---$\ell_2$ helps in every family and $p$ beyond
-$\{1,2,\infty\}$ adds $<2.4\%$ to the cover LP. This does not hold for
-the entropic bound, which gains a median $1.9$--$6.7\times$ from eleven norms
-on the real suites; comparisons against it therefore use eleven norms on
-both sides (Section~\ref{sec:experiments}).
+On the synthetic cycle-6 ($100$V/$400$E) the cover LP gains $17.6\times$
+with $\mathcal{P}=\{1,\infty\}$ and $35.7\times$ with $\{1,2,\infty\}$, its
+default; on four families (cycle-4/6, $K_4$, chordal-5; extended version)
+$\ell_2$ always helps and further norms add $<2.4\%$. The entropic bound
+instead gains a median $1.9$--$6.7\times$ from eleven norms on the real
+suites, so comparisons against it use eleven on both sides.
 
 
 
@@ -1225,15 +1232,13 @@ time real execution. As a reference we also run DuckDB's own optimizer
 (its cardinality estimates come from table statistics such as
 HyperLogLog distinct counts).
 
-Two findings frame the result. A cardinality \emph{upper bound} is a
-conservative cost model, so ranking plans by it need not match an engine
-optimizer on average (over all left-deep orders the cover LP also
-correlates less with true intermediate cost than the entropic bound:
-Kendall $\tau$ $0.27$--$0.87$ against $0.33$--$0.94$); and on a single
-cycle every proper sub-query is acyclic, where the cyclic slack of
-Theorem~\ref{thm:cyclic} is absent (intermediate norms can still help there,
-Section~\ref{sec:whycyclic}), so that theorem's gain reaches the ranking only
-through \emph{intermediate} sub-queries that are themselves cyclic (cliques, chordal cycles).
+A cardinality \emph{upper bound} is a conservative cost model, so ranking
+plans by it need not match an engine optimizer on average (over all
+left-deep orders the cover LP's Kendall $\tau$ with true intermediate cost
+is $0.27$--$0.87$, the entropic bound's $0.33$--$0.94$); and on a single
+cycle every proper sub-query is acyclic, so Theorem~\ref{thm:cyclic}'s
+gain reaches the ranking only through cyclic intermediates (cliques,
+chordal cycles).
 
 What the pessimistic bound \emph{does} buy is robustness against
 catastrophic plans. Table~\ref{tab:robust} reports, per query, each
@@ -1249,8 +1254,8 @@ $5.9\times$ heavier tail for the engine's optimizer.
 \begin{table}[t]
 \centering
 \caption{Execution robustness (execution time only): slowdown over the best evaluated plan
-(DuckDB, forced left-deep order vs.\ the engine's own optimizer).
-Lower is better; the \emph{tail} row is the worst case over all queries.}
+(DuckDB, forced left-deep order vs.\ the engine's own optimizer);
+bound-guided uses the cover LP at $bs{=}1$ with three norms. Lower is better; the \emph{tail} row is the worst case over all queries.}
 \label{tab:robust}
 \begin{tabular}{@{}lrr@{}}
 \toprule
@@ -1315,6 +1320,8 @@ $614\times$ at cycle-8; $2.6\times$ over full MOLP) than real data, where the me
 suites is $1.8$--$8.9\times$ ($1.4$--$3.6\times$ over full MOLP) (tails $157\times$ on Hetionet, $34\times$
 on IMDb): every synthetic relation is drawn with one shared Zipf exponent (e.g.\ $\alpha{=}1$), so every middle factor of Theorem~\ref{thm:cyclic} exceeds $1$ at once, whereas real relations differ in skew.
 
+\paragraph{Under predicates}\label{sec:practical} Block statistics of unfiltered relations stay valid under a selection (degrees only shrink) but loosen. With a production-year predicate on every movie variable of the $40$ IMDb $|V|{=}6$ cycles, exact filtered single-relation statistics plus a predicate-free block catalog (eleven norms) put the polymatroid bound a median $1.9\times$ below LpBound on $40/40$ queries when $46\%$ of rows pass ($\text{year}{\ge}2005$), but only $1.03\times$ ($22/40$) at $18\%$ ($\text{year}{<}1995$); per-predicate block statistics stay $4.2$--$5.3\times$ below, and no bound falls below the exact count ($240$ checks). Selective predicates thus need per-predicate block statistics.
+
 %% ===================================================================
 \section{Related Work}
 \label{sec:related}
@@ -1325,7 +1332,10 @@ multi-dimensional histograms avoid~\cite{poosala1997selectivity}; characteristic
 sets~\cite{neumann2011characteristic} correct the self-joins of RDF
 star patterns, and key/foreign-key join sizes can be estimated from
 multiplicities and intersection sizes~\cite{muller2021kfk}, a two-relation
-view of degree statistics. Sampling estimates joins
+view of degree statistics. Statistics on query expressions~\cite{bruno2002sits} and join
+synopses~\cite{acharya1999synopses} precompute statistics over joins for
+estimation; block statistics are join-view statistics too, but conditioned
+on interfaces and used inside a guaranteed bound. Sampling estimates joins
 directly~\cite{leis2017sampling,wang2020correlated}, and learned
 estimators fit models of queries or of the data~\cite{kipf2019learned,yang2021neurocard}. Benchmark
 studies~\cite{han2021stats,wang2021ready,kim2022learned} find learned
@@ -1361,7 +1371,7 @@ $\ell_1$-norm of a $bs{=}2$ block sequence \emph{is} CorrBound's inner
 product (the join size).  The shared-interface block norms
 $\sum_b \deg_R(b)^p\deg_S(b)^p$ are $\ell_p$-weighted inner products.
 The one-side and common-neighbour statistics add information beyond the listed pairwise proxy: the extended version separates the common-neighbour $\ell_2$ from those statistics, not from CorrBound's general Lemma~3.1. Its sparse product also has a different collection cost from CorrBound's sketches (Section~\ref{sec:stats-vs-inference}).
-Lin and Wang count bi-star~\cite{lin2025ambidextrous} and caterpillar~\cite{lin2026sidorenko} homomorphisms into each relation: richer single-relation statistics, complementary to blocks (the extended version's separation fixes them too).
+Lin and Wang count bi-star~\cite{lin2025ambidextrous} and caterpillar~\cite{lin2026sidorenko} homomorphisms into each relation: richer single-relation statistics, complementary to blocks (the extended version's separation fixes them too). Partition constraints~\cite{deeds2025partition} spend a statistics budget differently, splitting each relation into parts with their own degree constraints; we do not compare against them or the bi-star statistics.
 SafeBound's degree-sequence bounds~\cite{deeds2023dsb} serve relational
 workloads with predicates; we target graph patterns. Theorem~\ref{thm:composition}
 applies Abo Khamis et al.'s entropy framework~\cite{abokhamis2024lpnorm} to block joins.
@@ -1391,13 +1401,7 @@ cyclic sub-queries~\cite{zhang2022cyclic}; both plan cyclic sub-queries whose
 sizes our bounds cap.
 
 %% ===================================================================
-\section{Practical Considerations}
-\label{sec:practical}
 
-\paragraph{When to use LpH-CEG}
-Use it on cyclic queries with moderately skewed data, with $\mathcal{P} = \{1,2,\infty\}$ for the cover LP (the entropic and polymatroid programs gain from more norms): gains are rare on triangles and grow with cycle length; without a cycle Theorem~\ref{thm:cyclic} does not apply, though intermediate norms can still help (Section~\ref{sec:whycyclic}).
-
-\paragraph{Under predicates} Block statistics of unfiltered relations stay valid under a selection (degrees only shrink) but loosen. With a production-year predicate on every movie variable of the $40$ IMDb $|V|{=}6$ cycles, exact filtered single-relation statistics plus a predicate-free block catalog (eleven norms) put the polymatroid bound a median $1.9\times$ below LpBound on $40/40$ queries when $46\%$ of rows pass ($\text{year}{\ge}2005$), but only $1.03\times$ ($22/40$) at $18\%$ ($\text{year}{<}1995$); per-predicate block statistics stay $4.2$--$5.3\times$ below, and no bound falls below the exact count ($240$ checks). Selective predicates thus need per-predicate block statistics.
 
 %% ===================================================================
 \section{Conclusion}
@@ -1409,15 +1413,16 @@ slice and $9.7$--$87\times$ on IMDb, $15\times$ on G-CARE's AIDS and
 $12\times$ on the YAGO queries whose counts agree with G-CARE's, and are
 a median $3.0\times$ below CorrBound-e on its own workload; no
 bound fell below our exact counts. Single-relation statistics
-leave less: the cover LP is optimal among fixed-hyperpath weightings valid
-on every database without self-joins (Proposition~\ref{prop:necessity})
-yet sits $1.25$--$1.43\times$ (synthetic) and a median
-$2.7$--$6.8\times$ on Hetionet and IMDb above the
-entropic optimum, which LpBound's flow LP reaches in polynomial time; richer statistics
-reopen the program. A median $48\%$ and $79\%$ of the log-gain remains after adding a pairwise
-inner-product proxy for CorrBound's statistics, and with one sparse
-product per block the full catalog costs about $8\times$ LpBound's
-collection. Our $\ell_p$ flow LP is a polynomial-time candidate (optimal on $633$ of $862$ queries), checked per query, not proved valid; past $|V|{\approx}12$ the cover LP is the guarantee.
+leave less: LpBound's flow LP reaches the entropic optimum in polynomial
+time, and the cover LP, optimal among fixed-hyperpath weightings
+(Proposition~\ref{prop:necessity}), sits a median $2.7$--$6.8\times$
+above it on Hetionet and IMDb; richer statistics reopen the program. A
+median $48\%$ and $79\%$ of the log-gain lies beyond a pairwise
+inner-product proxy for CorrBound's statistics, and the sparse catalog
+costs about $8\times$ LpBound's collection. These bounds are the
+$2^{|V|}$ program's, guaranteed up to $|V|{=}12$; our $\ell_p$ flow LP
+matches it on $633$ of $862$ queries but is not proved valid, so beyond
+that the cover LP is the guarantee.
 
 \emph{Limits.} Our evidence is binary graph patterns: Hetionet and IMDb
 slices (${\le}30$K rows per Hetionet relation, $200$--$1{,}000$ films), G-CARE's AIDS and YAGO
@@ -1428,20 +1433,13 @@ Full-catalog collection grows faster than the data ($5.1\times$ the time for $4.
 
 %% ===================================================================
 \begin{acks}
-\emph{Use of AI.} Claude (Anthropic; Claude Opus models through the Claude
-Code tool) was used throughout this work. It drafted and revised text in
-every section; implemented and ran the experiment scripts behind
-Section~\ref{sec:experiments}, all tables and figures; wrote the first
-versions of the proofs of Theorem~\ref{thm:composition} and
-Proposition~\ref{prop:necessity} and of the extended version; wrote the
-automated audit that checks registered numerical claims against the result
-files produced by the released scripts; and produced simulated reviews of
-drafts. The level of assistance was substantial: the model generated, and
-did not merely edit, much of the text, code and proofs, under the authors'
-direction. OpenAI Codex was used in a later revision, at a lower level of
-assistance, to audit claims, references and code, recompute recorded
-results and edit text. The authors directed the work, reviewed the content
-and take full responsibility for it.
+\emph{Use of AI.} Claude (Anthropic; Claude Opus models via Claude Code)
+was used throughout, at a substantial level: it generated much of the
+text, the experiment code and runs, the first versions of the proofs and
+of the extended version, the claim audit, and simulated reviews. OpenAI
+Codex was used later, at a lower level, to audit claims, references and
+code. The authors directed the work, reviewed all content and take full
+responsibility for it.
 \end{acks}
 
 % references start on page 13: pages 1-12 are the body only
